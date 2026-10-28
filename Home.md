@@ -199,8 +199,9 @@ vanillabp:
 The two engines must not share their tables. Give one of them a datasource of its own (`data-source-name`) or a
 `table-prefix`. Otherwise the start stops and says so.
 
-If your processes call **decision tables**, read this. Camunda 7.24 and Operaton 2.2 both bring the FEEL engine
-library, in two versions which cannot share a classpath. Exclude `org.camunda.feel:feel-engine` from the Camunda 7
+Every application which runs both engines needs the next step, even one without **decision tables**. Camunda 7.24
+and Operaton 2.2 both bring the FEEL engine library, in two versions which cannot share a classpath. Without the
+step, the Camunda 7 engine does not start. Exclude `org.camunda.feel:feel-engine` from the Camunda 7
 adapter, and let the Camunda 7 engine use its older FEEL implementation with a `Camunda7EngineCustomizer` which
 calls `setDmnFeelEnableLegacyBehavior(true)`. That implementation understands comparisons, ranges and lists of
 values. The
