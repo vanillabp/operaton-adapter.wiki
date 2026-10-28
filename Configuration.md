@@ -240,8 +240,8 @@ The tables VanillaBP itself needs are a separate topic. They are documented in t
 ## The BPMN model for Operaton
 
 Model with the [Operaton Modeler](https://operaton.org) (Operaton / *Platform* diagrams). The
-[Operaton BPMN 2.0 reference](https://docs.camunda.org/manual/7.24/reference/bpmn20/) documents the BPMN
-elements and attributes Operaton supports. This is what VanillaBP expects of the model:
+[BPMN 2.0 reference of Camunda 7.24](https://docs.camunda.org/manual/7.24/reference/bpmn20/) documents the BPMN
+elements and attributes Operaton supports, because Operaton took them over unchanged. This is what VanillaBP expects of the model:
 
 | Element | What names the task definition | Notes |
 |---|---|---|

@@ -2,6 +2,9 @@ This page lists where this adapter does not deliver what VanillaBP promises on e
 gap and, if there is one, what will close it. Each entry also links the full explanation in the adapter's
 [`README.md`](https://github.com/vanillabp/operaton-adapter/blob/main/README.md).
 
+The measurements on this page were taken with the Camunda 7 adapter on Camunda 7.24.0. Operaton is that engine
+with new package names, and this adapter runs the same tests against Operaton, so they hold here, too.
+
 Everything not listed here works as the [VanillaBP wiki](https://github.com/vanillabp/adapter-platform-integration/wiki)
 describes it. An engine on its own datasource is not a deviation but a documented mode, see
 [Configuration](Configuration#choosing-the-datasource).
@@ -53,7 +56,7 @@ A workflow module should behave the same on every BPMS, and a timer is one place
 adapter sets a time zone or a clock on the engine. So the engine reads a timer value the way a Java program reads a
 date: a value without a zone is read in the zone the JVM runs in.
 
-Measured on 2026-09-26 against the pinned engine 7.24.0, through the engine's own `DueDateBusinessCalendar`. The
+Measured on 2026-09-26 against Camunda 7.24.0, through the engine's own `DueDateBusinessCalendar`. The
 `timeDate` value `2026-12-24T09:00:00` becomes 03:30 UTC in a JVM on `Asia/Kolkata` and 09:00 UTC in one on
 `Europe/Dublin`. The same value written as `2026-12-24T09:00:00+02:00` becomes 07:00 UTC in both. So an offset or a
 zone in the value settles the question.
@@ -73,7 +76,7 @@ BPMN leaves this case open on purpose. When no activity in the hierarchy catches
 what the process does. VanillaBP hands the error over and does not follow it. So your operators see whatever the
 engine does. On Operaton they see a workflow which looks finished.
 
-Measured on 2026-09-26 against the pinned engine 7.24.0, with a service task throwing a BPMN error whose code
+Measured on 2026-09-26 against Camunda 7.24.0, with a service task throwing a BPMN error whose code
 no boundary event catches:
 
 - the call which started the workflow returns normally, and so does the task when the job executor runs it,
@@ -95,7 +98,7 @@ A cluster does not have to answer the same way: Camunda 8 leaves an incident for
 BPMN says an escalation is not critical: whatever threw it carries on. BPMN does not say what happens to an
 escalation which finds no catch event. This engine drops it without a word.
 
-Measured on 2026-09-26 against the pinned engine 7.24.0. A process throws an escalation whose code nothing in
+Measured on 2026-09-26 against Camunda 7.24.0. A process throws an escalation whose code nothing in
 the model catches. The token walks on from the throw event to the end event, the instance completes, no
 incident is created and nothing is logged at WARN or above. The workflow looks exactly like one where nobody
 ever escalated.
@@ -113,7 +116,7 @@ tasks, the user tasks and the start events. The parse listener hooks into the sa
 engine reads a model. A transaction subprocess is not among them. So nothing is added to it and nothing is refused,
 and a task drawn inside one is wired exactly like a task outside it.
 
-The engine does run the construct. Measured on 2026-09-26 against the pinned engine 7.24.0: a transaction
+The engine does run the construct. Measured on 2026-09-26 against Camunda 7.24.0: a transaction
 subprocess holding a cancel end event, with a cancel boundary event attached to it, deploys and executes. The
 cancel end event fires, the flow leaves the subprocess through the boundary event, and the workflow carries on
 after it. So the construct works here, and it works without VanillaBP knowing about it.
@@ -162,7 +165,7 @@ one place where the engine does not follow this. It starts such a handler outsid
 created. So every handler which a throw event starts runs in the transaction of that throw event. This adapter
 writes `asyncBefore` on the handler like on any other service task, and the engine ignores it there.
 
-Measured on 2026-10-01 against the pinned engine 7.24.0, with a throw event compensating two finished service
+Measured on 2026-10-01 against Camunda 7.24.0, with a throw event compensating two finished service
 tasks:
 
 - both handlers ran in the same command context, which is the engine's own unit of work, and ONE commit covered

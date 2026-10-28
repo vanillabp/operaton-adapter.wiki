@@ -78,10 +78,10 @@ changed any more, so a message about it would ask for work nobody can do.
 
 ## What your application can say about it
 
-Configure a serialization format, and put a Operaton dataformat on the classpath which provides it. The SPIN JSON
-dataformat provides `application/json`. Start with that one. The second option is
-[camunda-xstream](https://github.com/RasPelikan/camunda-xstream) for `application/xstream`, which is XML. VanillaBP
-applies the format to the engine (`defaultSerializationFormat`) and to the variables it writes.
+Configure a serialization format, and put an Operaton dataformat on the classpath which provides it. The SPIN JSON
+dataformat provides `application/json` (`org.operaton.bpm:operaton-engine-plugin-spin` and
+`org.operaton.spin:operaton-spin-dataformat-json-jackson`). Start with that one. camunda-xstream, the XML format
+some Camunda 7 applications use, has no build for Operaton. VanillaBP applies the format to the engine (`defaultSerializationFormat`) and to the variables it writes.
 
 The format is resolved per workflow, then per workflow module, then per adapter:
 
@@ -95,7 +95,7 @@ vanillabp:
       adapters:
         operaton:
           # a workflow module may deviate
-          serialization-format: application/xstream
+          serialization-format: application/x-my-format
       workflows:
         MyWorkflow:
           adapters:
@@ -134,10 +134,10 @@ enough. A plugin which does take properties is configured the same way:
 vanillabp:
   adapters:
     operaton:
-      serialization-format: application/xstream
+      serialization-format: application/x-my-format
       engine-plugins:
-        xstream:
-          plugin-class: org.camunda.xstream.ProcessEnginePlugin
+        my-format:
+          plugin-class: my.project.MyDataformatPlugin
           properties:
             encoding: UTF-8
             allowed-types: my.project.**,other.project.**     # example, see below
@@ -147,9 +147,9 @@ Configure the plugin here, not through whatever mechanism it brings along. This 
 same on Spring Boot and on Quarkus. And it works **per adapter id**. A side-by-side migration needs that, because
 each of the two embedded engines has the plugins its models require.
 
-`allowed-types` is not optional decoration. XStream refuses to deserialize types it was not told about. So an
-expression which reads a nested value fails until the aggregate's types are listed. List them as full class names,
-type hierarchies (prefix `<`) or wildcards, as the plugin documents.
+The keys below `properties` are the plugin's own, in kebab case: `allowed-types` becomes `setAllowedTypes`. A
+format which deserializes only the types it was told about, as many XML formats do, needs the aggregate's types
+listed there. Otherwise an expression which reads a nested value fails.
 
 If a plugin needs more than a constructor without arguments, provide it as a bean instead. Every
 `ProcessEnginePlugin` bean of the application is applied to every engine this adapter builds.
