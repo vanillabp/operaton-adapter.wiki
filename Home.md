@@ -3,7 +3,7 @@
 This adapter connects a [VanillaBP](https://www.vanillabp.io) business application to
 [Operaton](https://operaton.org), the **embedded** workflow engine. Operaton is the open source successor of
 Camunda 7: same API, same database tables, new package names. This adapter is the
-[Camunda 7 adapter](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/wiki) with Operaton as the
+[Camunda 7 adapter](https://github.com/vanillabp/camunda7-adapter/wiki) with Operaton as the
 engine, so most of what this wiki says holds for both. The engine runs inside your application's JVM
 and uses your application's database. The adapter calls your code for a task inside the engine's own transaction,
 unless you give the engine a datasource of its own. Operations which move a workflow forward run right after your
@@ -122,7 +122,7 @@ database.
 ## What the adapter changes in the BPMN it deploys
 
 The engine does not get the BPMN files exactly as you wrote them. The adapter prepares them while it deploys them.
-None of this changes the model in your repository. [(why)](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/blob/main/DECISIONS.md#5-the-adapter-changes-the-bpmn-it-deploys-and-only-in-ways-the-models-author-can-predict)
+None of this changes the model in your repository. [(why)](https://github.com/vanillabp/camunda7-adapter/blob/main/DECISIONS.md#5-the-adapter-changes-the-bpmn-it-deploys-and-only-in-ways-the-models-author-can-predict)
 
 - **Listeners** are added where VanillaBP needs to hear from the engine: the lifecycle of a task, every start event of
   a process, and the end of a workflow. A called process, declared in `secondaryBpmnProcesses`, gets no end listener.
@@ -133,14 +133,14 @@ None of this changes the model in your repository. [(why)](https://github.com/ca
   still points at the renamed process. And it covers decision ids together with the `decisionRef` of a business rule
   task, so that the task still finds the renamed decision, also where the `decisionRef` is an expression (see
   [Configuration](Configuration)).
-  [(why)](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/blob/main/DECISIONS.md#33-a-decision-named-by-an-expression-gets-the-prefix-in-front-of-the-expression)
+  [(why)](https://github.com/vanillabp/camunda7-adapter/blob/main/DECISIONS.md#33-a-decision-named-by-an-expression-gets-the-prefix-in-front-of-the-expression)
 - **Transaction boundaries are set** while the engine parses the model, so the deployed XML does not show them.
   Service, send, business rule and script tasks get `asyncBefore` and `asyncAfter`. So each of them runs in a job and
   a transaction of its own. User tasks and receive tasks get `asyncAfter` only, and the `asyncBefore` of a user task
   is switched off. If you set one of these flags yourself on such an element, the adapter replaces it. The engine
   ignores the flags on a compensation handler. So all handlers of one compensation run in one transaction, and the
   deployment warns about it.
-  [(why)](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/blob/main/DECISIONS.md#35-a-compensation-runs-in-one-transaction-and-the-deployment-says-so)
+  [(why)](https://github.com/vanillabp/camunda7-adapter/blob/main/DECISIONS.md#35-a-compensation-runs-in-one-transaction-and-the-deployment-says-so)
 - **A call activity passes the business key** on to the called process, where both processes work on the same
   [workflow aggregate](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-aggregates). Operaton
   does not do that on its own. This adapter keeps the aggregate's id in the business key. Without it, the first task

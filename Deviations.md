@@ -181,7 +181,7 @@ So five handlers and their side effects share one transaction, and the work of t
 the fifth. The deployment warns about this for every compensation throw event it finds. The warning names the event
 and the handlers it starts. It is a warning and not a refusal, because the model is right and no flag of this
 adapter changes what the engine does.
-[(why)](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/blob/main/DECISIONS.md#5-the-adapter-changes-the-bpmn-it-deploys-and-only-in-ways-the-models-author-can-predict)
+[(why)](https://github.com/vanillabp/camunda7-adapter/blob/main/DECISIONS.md#5-the-adapter-changes-the-bpmn-it-deploys-and-only-in-ways-the-models-author-can-predict)
 [Details](https://github.com/vanillabp/operaton-adapter/blob/main/README.md#a-compensation-runs-in-one-transaction)
 
 What you can change is the handler. Write it so that running it twice does no harm. Keep work which this engine
@@ -198,7 +198,7 @@ in the BPMN schema file the jar ships, in no class of it, and `BpmnParse` reads 
 alone.
 
 Neither Operaton engine implements the marker, and both keep quiet about it. That is why the same entry is on the
-[Camunda 8 Deviations page](https://github.com/camunda-community-hub/vanillabp-camunda8-adapter/wiki/Deviations#a-standard-loop-is-refused-while-deploying).
+[Camunda 8 Deviations page](https://github.com/vanillabp/camunda8-adapter/wiki/Deviations#a-standard-loop-is-refused-while-deploying).
 
 The adapter closes the gap. If a `@WorkflowService` class claims the process, the adapter refuses a model with a
 standard loop while deploying it, and the boot ends there. The message names the activity, the BPMN process and the
