@@ -217,8 +217,9 @@ dependency of the Camunda 7 adapter by the one of this adapter, change the `type
 Camunda class names in your configuration, for example the plugin class
 `org.camunda.spin.plugin.impl.SpinProcessEnginePlugin` by `org.operaton.spin.plugin.impl.SpinProcessEnginePlugin`.
 
-The first start deploys a new version of every process. Running workflows stay on the version they started on
-and finish there. The adapter knows the old deployments as its own.
+The first start deploys nothing new. Both adapters mark a deployment the same way, so the engine finds the
+deployments of the Camunda 7 adapter unchanged. Running workflows go on and finish there. The adapter knows the
+old deployments as its own.
 [(why)](https://github.com/vanillabp/operaton-adapter/blob/main/DECISIONS.md#6-a-deployment-of-the-camunda-7-adapter-counts-as-one-of-this-adapters-own)
 Operaton 2.2 also writes the schema version 7.25 into its schema log, which is one row and no change of a table.
 With `database-schema-update: false`, run Operaton's script for the step from 7.24 to 7.25 before the first start.
