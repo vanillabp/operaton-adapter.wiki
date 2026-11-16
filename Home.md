@@ -1,5 +1,8 @@
 ## VanillaBP adapter for Operaton
 
+This wiki describes the Operaton adapter of VanillaBP 2.0, the current major version. There is no
+version of this adapter for VanillaBP 1.
+
 This adapter connects a [VanillaBP](https://www.vanillabp.io) business application to
 [Operaton](https://operaton.org), the **embedded** workflow engine. Operaton is the open source successor of
 Camunda 7: same API, same database tables, new package names. This adapter is the
