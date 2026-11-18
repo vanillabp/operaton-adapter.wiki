@@ -83,7 +83,8 @@ dataformat provides `application/json` (`org.operaton.bpm:operaton-engine-plugin
 `org.operaton.spin:operaton-spin-dataformat-json-jackson`). Start with that one. camunda-xstream, the XML format
 some Camunda 7 applications use, has no build for Operaton. VanillaBP applies the format to the engine (`defaultSerializationFormat`) and to the variables it writes.
 
-The format is resolved per workflow, then per workflow module, then per adapter:
+The format is resolved per workflow, then per workflow module, then per adapter. There is no task level: all
+tasks of a workflow share its variables, so a format written at task level ends the boot.
 
 ```yaml
 vanillabp:
