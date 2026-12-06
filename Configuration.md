@@ -15,7 +15,7 @@ Looking for a key you had in VanillaBP 1? It is still documented, in the migrati
 [Migrating from VanillaBP 1 to 2](https://github.com/vanillabp/adapter-platform-integration/wiki/Migrating-from-version-1#key-by-key).
 
 1. [The adapter's properties](#the-adapters-properties)<br>
-   Every key of `vanillabp.adapters.<adapter-id>.*`, how much history the engine writes, which settings of the engine have no key, what an engine plugin may not change, and why a key of Camunda's Spring Boot starter ends the boot. What a handler may assume about its thread, how an idle engine goes quiet, and how to create the engine tables yourself.
+   Every key of `vanillabp.adapters.<adapter-id>.*`, how much history the engine writes, which settings of the engine have no key, what an engine plugin may not change, and why a key of Camunda's Spring Boot starter ends the boot. What a handler may assume about its thread, the keys of the job executor, how an idle engine goes quiet, and how to create the engine tables yourself.
 1. [The BPMN model for Operaton](#the-bpmn-model-for-camunda-7)<br>
    What your model has to carry so this engine wires it, and what the adapter adds for you. Which process a
    message starts, what a task of a called process learns about its iteration, also in a workflow VanillaBP 1
@@ -70,6 +70,10 @@ vanillabp:
       # OPTIONAL: the job executor waits until the next job is due instead of polling
       # every 5 to 60 seconds - see 'Letting an idle engine go quiet' below
       sleep-until-something-is-due: true
+      # OPTIONAL: the thread pool of the job executor and how it fetches jobs -
+      # see 'The job executor' below
+      job-executor:
+        max-pool-size: 20
   workflow-modules:
     loan-approval:
       # OPTIONAL: how long a correlated message waits for the workflow to reach the
@@ -91,6 +95,7 @@ vanillabp:
 | `db-metrics-reporting` | follows the key above | whether the engine's metrics reporter writes its counters to the database every 900 seconds. If unset, it stays on while the executor polls and goes off once the executor may wait. So a waiting engine is not woken by its own metrics |
 | `vanillabp.workflow-modules.<module>.message-time-to-live` | — | how long a correlated message waits for the workflow to reach the event which waits for it. Not a key below `adapters.<adapter-id>` and written here in full for that reason: same key and meaning as on Camunda 8, so it names no adapter, and its widest level is the workflow module. Not set, or zero, refuses a correlation nothing waits for at your call, as in version 1. Below zero ends the boot, for the workflow modules this adapter serves. You can set it per workflow as well and per message (`vanillabp.workflow-modules.<module>.workflows.<bpmn-process-id>.messages.<message-name>.message-time-to-live`), see [A message which comes before the workflow waits for it](Transactional-behavior#a-message-which-comes-before-the-workflow-waits-for-it) |
 | `allow-plugins-to-change-adapter-settings` | `false` | whether an engine plugin of your application may change a setting the adapter sets itself, like the id generator. If off, such a change ends the boot, and the message names the setting and the plugin. If on, each change gets a warning. See [A plugin may not change what the adapter sets](#a-plugin-may-not-change-what-the-adapter-sets) |
+| `job-executor.*` | what the adapter did before | the thread pool of the job executor, how it fetches and locks jobs, and in which order. Each key and its default is in [The job executor](#the-job-executor) |
 | `allow-listeners` | `false` | whether a `@WorkflowTask` method serves a `camunda:executionListener` of your model. If off, a model with such a listener does not boot, and the message says what to do. If on, each listener gets one method, with all the costs the switch brings. You can set it per workflow module and per workflow as well, see [Listeners somebody modelled](#listeners-somebody-modelled) |
 
 Retries are up to the engine, not the adapter. By default the job executor retries a failed task three times.
@@ -109,8 +114,8 @@ goes down to a single message. There the message takes the place of the task, un
 the message, which may be a called process. The platform reads these levels for every adapter, the same way as
 for Camunda 8. A `message-time-to-live` for the whole application, below `adapters.<adapter-id>` or at task
 level ends the boot as well, and the message says where it belongs.
-`sleep-until-something-is-due`, `history-level` and `allow-plugins-to-change-adapter-settings` exist only at
-adapter level, because they are settings of the engine, and there is one engine per adapter id.
+`sleep-until-something-is-due`, `job-executor.*`, `history-level` and `allow-plugins-to-change-adapter-settings`
+exist only at adapter level, because they are settings of the engine, and there is one engine per adapter id.
 
 This also answers what happens if the aggregate cannot be saved because another branch of the workflow changed
 it in the meantime
@@ -188,8 +193,8 @@ Then the boot goes on, and each changed setting gets a warning. A feature which 
 work any more, so read the reason in the inventory file first.
 
 A plugin may still change every other setting. It may also add a parse listener or a command interceptor next
-to the adapter's, as many plugins do. It may not remove the adapter's. The history level has a key of its own,
-so a plugin may set it without the switch. This holds for a plugin bean and for a plugin under `engine-plugins`,
+to the adapter's, as many plugins do. It may not remove the adapter's. The history level and the
+[settings of the job executor](#the-job-executor) have keys of their own, so a plugin may set them without the switch. This holds for a plugin bean and for a plugin under `engine-plugins`,
 on Spring Boot and on Quarkus.
 [(why)](https://github.com/vanillabp/camunda7-adapter/blob/main/DECISIONS.md#61-an-engine-plugin-which-changes-a-setting-the-adapter-sets-ends-the-start-unless-a-key-allows-it)
 
@@ -204,8 +209,10 @@ key with what to write instead:
 ```
 The configuration still has keys of Camunda's Spring Boot starter, which VanillaBP 1 used to build the engine. ...
   - 'camunda.bpm.history-level': Write 'vanillabp.adapters.operaton.history-level' instead.
-  - 'camunda.bpm.job-execution.max-pool-size': Version 2 has no key for this yet. Set the value in a
-    ProcessEnginePlugin bean of your application. VanillaBP hands every such bean to its engines.
+  - 'camunda.bpm.job-execution.max-pool-size': Write 'vanillabp.adapters.operaton.job-executor.max-pool-size' instead.
+  - 'camunda.bpm.generic-properties.properties.enable-exceptions-after-unhandled-bpmn-error': Version 2 has no key
+    for this yet. Set the value in a ProcessEnginePlugin bean of your application. VanillaBP hands every such bean to
+    its engines.
 ```
 
 A key is found in every spelling Spring Boot accepts, as an environment variable like `CAMUNDA_BPM_HISTORY_LEVEL`
@@ -224,7 +231,8 @@ Operaton runs inside your application, and it delivers work in two ways. A workf
 continues is moved on after the caller's commit, through the phase-two outbox, not in the caller's transaction
 (see [Transactional behavior](Transactional-behavior)). The `@WorkflowTask` methods behind an
 asynchronous continuation are different: the engine runs them, not the caller. Its **job executor** picks them up.
-That is a thread pool of its own, with three threads by default. Here is what you should know about it:
+That is a thread pool of its own, with three threads by default, see [The job executor](#the-job-executor). Here
+is what you should know about it:
 
 - a `@WorkflowTask` method holds one job executor thread for as long as it runs. If it blocks there, it delays the
   timers, the asynchronous continuations and the retries of every workflow of that engine;
@@ -237,13 +245,91 @@ That is a thread pool of its own, with three threads by default. Here is what yo
 - the handler shares the engine's transaction, so it holds the database connection of that transaction while it
   runs. Size the pool to match the connection pool, not the CPU.
 
-The adapter does not offer the pool size as a property today. If you need to change it, tell us and it becomes
-one. Until then the engine's defaults apply.
-
 Camunda 8 works differently here, because its cluster hands work to polling workers outside your application.
 If you move between the two, read the same section of the
 [Camunda 8 wiki](https://github.com/vanillabp/camunda8-adapter/wiki/Home#what-a-handler-may-assume-about-its-thread).
 Do not assume VanillaBP behaves the same everywhere.
+
+### The job executor
+
+The keys below `vanillabp.adapters.<adapter-id>.job-executor` set the thread pool of the job executor, how it
+fetches and locks jobs, and in which order it fetches them. They are settings of the engine, so they exist only at
+adapter level. Every default is the engine's own, and the pool is the one Camunda's Spring Boot starter built for
+the Camunda 7 adapter of version 1, on both platforms. Times are ISO-8601 durations such as `PT5M`, like every
+other duration of VanillaBP.
+
+```yaml
+vanillabp:
+  adapters:
+    operaton:
+      job-executor:
+        core-pool-size: 5
+        max-pool-size: 20
+        queue-capacity: 20
+        lock-time: PT10M
+        acquire-by-priority: true
+```
+
+| Key | Default | Description |
+|---|---|---|
+| `core-pool-size` | `3` | the threads the pool keeps, even when they have nothing to do. At least 1 |
+| `max-pool-size` | `10` | the most threads the pool runs at once. At least `core-pool-size` |
+| `queue-capacity` | `3` | how many fetched jobs wait for a free thread. At least 1 |
+| `max-jobs-per-acquisition` | `3` | how many jobs one cycle fetches. A cycle which gets this many is full, and the next one starts at once |
+| `lock-time` | `PT5M` | how long a node holds the lock of a job it fetched. After that, another node may fetch the job again |
+| `wait-time` | `PT5S` | how long an idle job executor waits before it polls again, at first |
+| `max-wait` | `PT1M` | the longest wait between two polls. At least `wait-time`. For a fixed interval, write the same value for both |
+| `wait-increase-factor` | `2` | by how much the wait grows from one idle cycle to the next. The backoff grows by the same factor. More than 1 |
+| `backoff-time` | `PT0S` | how long the job executor waits after it lost a job to the lock of another node, at first. `PT0S` means no backoff. Set `max-backoff` as well, or the engine does not back off at all |
+| `max-backoff` | `PT0S` | the longest wait after lost locks. At least `backoff-time` |
+| `backoff-decrease-threshold` | `100` | after how many cycles without a lost lock the backoff gets shorter again |
+| `acquire-by-priority` | `false` | fetch the jobs with a higher priority first (`operaton:jobPriority` or `camunda:jobPriority` in the model) |
+| `prefer-timer-jobs` | `false` | fetch timer jobs before other jobs |
+| `priority-range-min` | — | the lowest priority this engine fetches. Only together with `acquire-by-priority: true` |
+| `priority-range-max` | — | the highest priority this engine fetches. Only together with `acquire-by-priority: true` |
+
+Operaton has one more setting here which the Camunda 7 engine does not have, `jobExecutorAcquireWithSkipLocked`.
+It has no key yet, see [issue #30](https://github.com/vanillabp/operaton-adapter/issues/30).
+
+A wrong value ends the boot. The message names every wrong value at once and says what to write, for example:
+
+```
+Operaton adapter 'operaton' could not start its engine, because of its job executor settings:
+  - 'vanillabp.adapters.operaton.job-executor.max-pool-size' is 4, which is less than 'core-pool-size' (8). Write a 'max-pool-size' of at least 8, or a smaller 'core-pool-size'.
+```
+
+A priority range without `acquire-by-priority: true` ends the boot too, because the engine would not read it. A
+value of the wrong type, such as `max-jobs-per-acquisition: three`, ends the boot with the message of Spring Boot or
+Quarkus, which names the key.
+
+A time written as a number without a unit ends the boot as well. Spring Boot would read `lock-time: 300000` as
+milliseconds and Quarkus as seconds, so the adapter reads neither and shows the ISO form instead:
+
+```
+  - 'vanillabp.adapters.operaton.job-executor.lock-time' is 300000, a number without a unit. Spring Boot would read it as milliseconds and Quarkus as seconds, so VanillaBP reads neither. Write an ISO-8601 duration: 'PT5M' if you meant 300000 milliseconds.
+```
+
+Spring Boot's short form, such as `5s`, ends the boot too, and the message shows its ISO form (`PT5S`). So the
+same value works on both platforms. A time which the engine cannot count in milliseconds ends the boot as well:
+`lock-time`, `wait-time` and `backoff-time` go up to about 24 days.
+
+If `max-pool-size` is larger than the pool of the engine's datasource, the boot logs a warning and goes on. Each
+job holds one database connection while it runs, so the threads above the size of that pool wait for a connection,
+and your own requests wait with them. The adapter reads the size from HikariCP on Spring Boot and from Agroal on
+Quarkus. For any other datasource it says nothing.
+
+How long a thread above the core size waits for work has no key. On Quarkus the engine builds its pool with no
+such wait and has no setting for it. On Spring Boot such a thread stops after 60 seconds without work.
+
+The keys work together with [`sleep-until-something-is-due`](#letting-an-idle-engine-go-quiet). The engine
+fetches only jobs which are due. With the sleep on and `acquire-by-priority: true`, it fetches the due jobs with
+the highest priority first, and among those of one priority the one which was due first. A job with a high
+priority which is not due yet waits for its due date, and the sleep wakes for it then. `max-jobs-per-acquisition`
+decides when a cycle is full, and a full cycle never sleeps. `wait-time`, `max-wait` and `wait-increase-factor`
+decide nothing while the engine sleeps, because the next due date decides the wait. Only after a question for
+the next due date which failed does the engine wait as it would without the sleep. The backoff keys work as
+without the sleep.
+[(why)](https://github.com/vanillabp/camunda7-adapter/blob/main/DECISIONS.md#71-the-job-executor-has-keys-of-the-adapter-and-they-work-together-with-the-due-date-sleep)
 
 ### Letting an idle engine go quiet
 
@@ -283,9 +369,9 @@ CREATE INDEX ACT_IDX_JOB_DUEDATE ON ACT_RU_JOB(DUEDATE_);
 
 Operaton explains the background under
 [the job order of job acquisition](https://docs.camunda.org/manual/7.24/user-guide/process-engine/the-job-executor/).
-The startup log asks you for this index as well, so nobody has to find this page first. The adapter leaves the
-engine's `jobExecutorPreferTimerJobs` as it is. Preferring one kind of job over another is a different question
-from when to wake up.
+The startup log asks you for this index as well, so nobody has to find this page first. If you set
+`job-executor.acquire-by-priority` or `job-executor.prefer-timer-jobs`, that order comes first and the due date
+second. Both work with the sleep, see [The job executor](#the-job-executor).
 
 #### What a wake-up can cost at worst
 
