@@ -287,9 +287,17 @@ vanillabp:
 | `prefer-timer-jobs` | `false` | fetch timer jobs before other jobs |
 | `priority-range-min` | — | the lowest priority this engine fetches. Only together with `acquire-by-priority: true` |
 | `priority-range-max` | — | the highest priority this engine fetches. Only together with `acquire-by-priority: true` |
+| `acquire-with-skip-locked` | `false` | fetch the jobs with `FOR UPDATE SKIP LOCKED`, so several nodes on one database fetch different jobs. Operaton only, see below |
 
-Operaton has one more setting here which the Camunda 7 engine does not have, `jobExecutorAcquireWithSkipLocked`.
-It has no key yet, see [issue #30](https://github.com/vanillabp/operaton-adapter/issues/30).
+`acquire-with-skip-locked` is a setting which Operaton has and the Camunda 7 engine does not,
+`jobExecutorAcquireWithSkipLocked`. Without it, every node reads the same jobs which are due, and all but one of
+them lose the race for each job when they try to lock it. With `true`, the query which fetches the jobs locks the
+rows it reads, and it skips the rows which another node is locking at that moment. So each node gets jobs of its
+own, and fewer locks are lost. It pays off when several nodes share one database and have many jobs to do. With a
+single node it changes nothing you would notice. Operaton writes the clause in the form each of its databases
+understands, and the adapter's tests run it on H2. It also works with
+[`sleep-until-something-is-due`](#letting-an-idle-engine-go-quiet): a job which another node is fetching at that
+moment is skipped, and that node runs it.
 
 A wrong value ends the boot. The message names every wrong value at once and says what to write, for example:
 
