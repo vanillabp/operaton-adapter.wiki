@@ -287,17 +287,23 @@ vanillabp:
 | `prefer-timer-jobs` | `false` | fetch timer jobs before other jobs |
 | `priority-range-min` | — | the lowest priority this engine fetches. Only together with `acquire-by-priority: true` |
 | `priority-range-max` | — | the highest priority this engine fetches. Only together with `acquire-by-priority: true` |
-| `acquire-with-skip-locked` | `false` | fetch the jobs with `FOR UPDATE SKIP LOCKED`, so several nodes on one database fetch different jobs. Operaton only, see below |
+| `acquire-with-skip-locked` | `false` | fetch non-exclusive jobs with `FOR UPDATE SKIP LOCKED`, so several nodes on one database fetch different ones. Operaton only, see below |
 
 `acquire-with-skip-locked` is a setting which Operaton has and the Camunda 7 engine does not,
 `jobExecutorAcquireWithSkipLocked`. Without it, every node reads the same jobs which are due, and all but one of
 them lose the race for each job when they try to lock it. With `true`, the query which fetches the jobs locks the
 rows it reads, and it skips the rows which another node is locking at that moment. So each node gets jobs of its
-own, and fewer locks are lost. It pays off when several nodes share one database and have many jobs to do. With a
-single node it changes nothing you would notice. Operaton writes the clause in the form each of its databases
-understands, and the adapter's tests run it on H2. It also works with
-[`sleep-until-something-is-due`](#letting-an-idle-engine-go-quiet): a job which another node is fetching at that
-moment is skipped, and that node runs it.
+own, and fewer locks are lost.
+
+Operaton skips only non-exclusive jobs, which a model marks with `operaton:exclusive="false"` (or
+`camunda:exclusive="false"`). Every asynchronous continuation and every timer is exclusive unless the model says
+otherwise, and Operaton fetches those first, with the query it uses without the key. Only the rest of a cycle is
+filled with non-exclusive jobs, and only that part skips locked rows. So the key pays off when several nodes share
+one database and the models have many non-exclusive jobs. For a model without them it changes nothing.
+
+Operaton writes the clause in the form each of its databases understands, and the adapter's tests run it on H2.
+It also works with [`sleep-until-something-is-due`](#letting-an-idle-engine-go-quiet): a job which another node
+is fetching at that moment is skipped, and that node runs it.
 
 A wrong value ends the boot. The message names every wrong value at once and says what to write, for example:
 
